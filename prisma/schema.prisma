@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  refToken  String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  products  Product[]
+  orders    Order[]
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  name        String
+  baseUnit    Unit
+  price       Float
+  supplierId  Int
+  createdAt   DateTime  @default(now())
+
+  supplier    User      @relation(fields: [supplierId], references: [id])
+  inventory   Inventory?
+  orderItems  OrderItem[]
+}
+
+model Inventory {
+  id        Int     @id @default(autoincrement())
+  productId Int     @unique
+  stock     Float
+
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id        Int       @id @default(autoincrement())
+  buyerId   Int
+  status    OrderStatus @default(PENDING)
+  createdAt DateTime  @default(now())
+
+  buyer     User      @relation(fields: [buyerId], references: [id])
+  items     OrderItem[]
+  history   OrderStatusHistory[]
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Float
+  unit      Unit
+
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId])
+}
+
+
+
+model OrderStatusHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  status    OrderStatus
+  createdAt DateTime @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id])
+}
+
+enum Role {
+  BUYER
+  SUPPLIER
+  ADMIN
+}
+
+enum Unit {
+  KG
+  GM
+  LT
+  ML
+  PCS
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  FULFILLED
+  CANCELLED
+}
